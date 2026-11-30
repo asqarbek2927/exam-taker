@@ -196,8 +196,13 @@ class ChangeOwnPasswordView(APIView):
     def post(self, request):
         serializer = ChangeOwnPasswordSerializer(data=request.data, context={"user": request.user})
         serializer.is_valid(raise_exception=True)
+        # Boshqa qurilmalardagi sessiyalar bekor qilinadi, shu qurilmaniki — saqlanadi.
+        # Aks holda (masalan, birinchi kirishdagi majburiy parol almashtirishdan keyin)
+        # front access token tugaganda (30 daqiqa) refresh qila olmay, studentni chiqarib yuborardi.
         services.set_user_password(
-            user=request.user, password=serializer.validated_data["new_password"]
+            user=request.user,
+            password=serializer.validated_data["new_password"],
+            keep_jtis=services.current_session_refresh_jtis(request.user, request.auth),
         )
         return Response(status=status.HTTP_204_NO_CONTENT)
 

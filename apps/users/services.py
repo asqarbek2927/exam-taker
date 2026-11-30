@@ -3,7 +3,8 @@
 import ipaddress
 import secrets
 import socket
-from datetime import datetime, timedelta
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlparse
@@ -144,10 +145,38 @@ def _generate_valid_password(user: User) -> str:
     raise RuntimeError("Validatorlardan o‘tadigan random parol yaratib bo‘lmadi.")
 
 
-def revoke_all_tokens(user: User) -> None:
-    """Userning barcha refresh tokenlarini bekor qiladi (blacklist)."""
-    for token in OutstandingToken.objects.filter(user=user):
+def revoke_all_tokens(user: User, *, keep_jtis: Iterable[str] = ()) -> None:
+    """Userning barcha refresh tokenlarini bekor qiladi (blacklist).
+
+    `keep_jtis` — bekor qilinmaydigan tokenlar (parolni o'zgartirayotgan joriy qurilma).
+    """
+    for token in OutstandingToken.objects.filter(user=user).exclude(jti__in=list(keep_jtis)):
         BlacklistedToken.objects.get_or_create(token=token)
+
+
+# Access token `iat` (butun soniya) va uning juft refresh tokeni yaratilgan vaqt farqi.
+CURRENT_SESSION_WINDOW = timedelta(seconds=5)
+
+
+def current_session_refresh_jtis(user: User, access_token) -> list[str]:
+    """Shu so'rovni yuborgan qurilmaning refresh token(lar)i `jti`si.
+
+    SimpleJWT access token o'z refresh tokeniga havola saqlamaydi, lekin ikkalasi bir
+    vaqtda yaratiladi (login yoki refresh): access `iat` ≈ `OutstandingToken.created_at`.
+    Topilmasa — bo'sh ro'yxat (u holda hamma sessiya bekor qilinadi, xavfsiz tomonga).
+    """
+    issued_at = access_token.get("iat") if access_token is not None else None
+    if not issued_at:
+        return []
+    issued = datetime.fromtimestamp(int(issued_at), tz=UTC)
+    return list(
+        OutstandingToken.objects.filter(
+            user=user,
+            created_at__gte=issued - CURRENT_SESSION_WINDOW,
+            created_at__lte=issued + CURRENT_SESSION_WINDOW,
+            blacklistedtoken__isnull=True,
+        ).values_list("jti", flat=True)
+    )
 
 
 def create_user(
@@ -229,7 +258,12 @@ def delete_avatar(user: User) -> None:
 
 
 @transaction.atomic
-def set_user_password(*, user: User, password: str) -> None:
+def set_user_password(*, user: User, password: str, keep_jtis: Iterable[str] = ()) -> None:
+    """Parolni o'rnatadi va boshqa barcha sessiyalarni bekor qiladi.
+
+    `keep_jtis` — joriy qurilma sessiyasi: o'zi parolini o'zgartirgan student imtihon
+    o'rtasida 30 daqiqadan keyin login sahifasiga otilib ketmasligi uchun saqlanadi.
+    """
     user.set_password(password)
     user.must_change_password = False
     user.temporary_password_expires_at = None
@@ -241,7 +275,7 @@ def set_user_password(*, user: User, password: str) -> None:
             "updated_at",
         ]
     )
-    revoke_all_tokens(user)
+    revoke_all_tokens(user, keep_jtis=keep_jtis)
 
 
 def _record_account_audit(*, actor, action, user: User, metadata=None) -> None:

@@ -42,7 +42,7 @@ Rollar:
 | PATCH | `/profile` | Auth | Phone; Admin uchun full name ham |
 | POST | `/profile/photo` | Auth | Multipart avatar upload |
 | DELETE | `/profile/photo` | Auth | Avatarni o‘chirish |
-| POST | `/profile/change-password` | Auth | Parolni o‘zgartirish va refresh sessionlarni bekor qilish |
+| POST | `/profile/change-password` | Auth | Parolni o‘zgartirish; boshqa qurilmalardagi sessiyalar bekor qilinadi, joriy sessiya (token) amal qilishda davom etadi |
 
 Avatar `POST /profile/photo` orqali `multipart/form-data` formatida, canonical `image` kaliti bilan
 yuboriladi. Eski klientlarning `avatar` kaliti ham qabul qilinadi. Endpoint barcha autentifikatsiya
