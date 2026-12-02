@@ -21,7 +21,9 @@ def validate_options(question_type: str, options: Sequence[dict]) -> list[str]:
             errors.append(f"{question_type} savolda optionlar bo‘lmasligi kerak.")
         return errors
 
-    texts = [str(option.get("text", "")).strip().casefold() for option in options]
+    # Katta-kichik harf FARQLANADI: dasturlash savollarida `Salom` / `SALOM` / `salom`
+    # — har xil javoblar (masalan, `'salom'.upper()` natijasi).
+    texts = [str(option.get("text", "")).strip() for option in options]
     if any(not text for text in texts):
         errors.append("Option matni bo‘sh bo‘lishi mumkin emas.")
     if len(set(texts)) != len(texts):

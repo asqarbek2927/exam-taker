@@ -194,3 +194,25 @@ def test_question_mark_on_open_and_code_questions_is_ignored(auth_client, import
     response = _post(auth_client, import_ctx, workbook)
     assert response.status_code == 201, response.json()
     assert response.json()["created_count"] == 2
+
+
+def test_text_answer_matches_exact_case_first(auth_client, import_ctx):  # noqa: F811
+    """Variantlar faqat registr bilan farq qilsa, matnli javob aynan mos variantga bog'lanadi."""
+    workbook = _template(import_ctx)
+    workbook["Savollar"].append(
+        [1, "SINGLE_CHOICE", "upper()", "Salom", "SALOM", "salom", "sALOM", N, N, "SALOM", 2]
+    )
+    response = _post(auth_client, import_ctx, workbook)
+    assert response.status_code == 201, response.json()
+    assert _correct("upper()") == {"SALOM"}
+
+
+def test_ambiguous_loose_text_answer_is_not_guessed(auth_client, import_ctx):  # noqa: F811
+    """`SaLoM` hech biriga aynan mos emas, registrsiz esa bir nechtasiga — taxmin qilinmaydi."""
+    workbook = _template(import_ctx)
+    workbook["Savollar"].append(
+        [1, "SINGLE_CHOICE", "upper()", "Salom", "SALOM", "salom", N, N, N, "SaLoM", 2]
+    )
+    response = _post(auth_client, import_ctx, workbook)
+    assert response.status_code == 422
+    assert Question.objects.count() == 0

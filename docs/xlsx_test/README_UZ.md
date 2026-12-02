@@ -122,7 +122,7 @@ Fayl 3 ta varaqdan iborat:
 | `PYTHON_CODE` | bo'sh | bo'sh | teacher qo'lda baholaydi (kod serverda ishga tushirilmaydi) |
 
 - **Ball:** `1` dan `100` gacha, majburiy. `2.5` yoki `2,5` ko'rinishida kasr ham bo'ladi.
-- **Variantlar matni:** bir savol ichida takrorlanmasligi kerak (katta-kichik harf farqi hisobga olinmaydi).
+- **Variantlar matni:** bir savol ichida aynan bir xil matn takrorlanmasligi kerak. Katta-kichik harf farqlanadi: `Salom`, `SALOM`, `salom` — uch xil variant.
 - **Hajm:** bitta faylda ko'pi bilan 500 ta savol va 5 MB.
 
 ### Import nimalarni o'zi to'g'rilaydi

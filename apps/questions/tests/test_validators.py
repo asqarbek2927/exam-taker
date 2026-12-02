@@ -16,6 +16,11 @@ def opts(*pairs):
         (QuestionType.MULTIPLE_CHOICE, opts(("A", True), ("B", False))),
         (QuestionType.MULTIPLE_CHOICE, opts(("A", True), ("B", True), ("C", True))),
         (QuestionType.TRUE_FALSE, opts(("True", True), ("False", False))),
+        # Katta-kichik harf farqlanadi: `'salom'.upper()` savolining variantlari.
+        (
+            QuestionType.SINGLE_CHOICE,
+            opts(("Salom", False), ("SALOM", True), ("salom", False), ("sALOM", False)),
+        ),
         (QuestionType.OPEN_ENDED, []),
     ],
 )
@@ -35,7 +40,7 @@ def test_valid_combinations(question_type, options):
         (QuestionType.TRUE_FALSE, opts(("T", True), ("F", True))),
         (QuestionType.TRUE_FALSE, opts(("T", False), ("F", False))),
         (QuestionType.OPEN_ENDED, opts(("A", True))),
-        (QuestionType.SINGLE_CHOICE, opts(("A", True), ("a ", False))),  # takror (case-insens.)
+        (QuestionType.SINGLE_CHOICE, opts(("A", True), ("A ", False))),  # takror (bo'sh joy farqi)
         (QuestionType.SINGLE_CHOICE, opts(("A", True), ("  ", False))),  # bo‘sh matn
         ("UNKNOWN", opts(("A", True), ("B", False))),
     ],

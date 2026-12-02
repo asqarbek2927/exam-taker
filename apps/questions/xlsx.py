@@ -326,20 +326,33 @@ def _strip_option_prefixes(options_by_letter: dict[str, str]) -> dict[str, str]:
 def _letters_from_option_text(value, options_by_letter: dict[str, str]) -> set[str] | None:
     """Javob harf o‘rniga variant matni bilan yozilgan bo‘lsa (`tuple, str`, `To'g'ri`).
 
-    Har bir qism biror variant matniga aynan mos kelsagina harflarga aylantiradi, aks holda None.
+    Har bir qism biror variant matniga mos kelsagina harflarga aylantiradi, aks holda None.
+    Avval AYNAN mos matn qidiriladi (`SALOM` ≠ `Salom`); topilmasa — tirnoq/registr farqisiz,
+    lekin faqat bitta variantga mos kelsa (bir nechtasiga mos kelsa — taxmin qilinmaydi).
     """
-    by_text = {_norm(text): letter for letter, text in options_by_letter.items()}
+    exact = {text.strip(): letter for letter, text in options_by_letter.items()}
+    loose: dict[str, set[str]] = {}
+    for letter, text in options_by_letter.items():
+        loose.setdefault(_norm(text), set()).add(letter)
+
+    def find(part: str) -> str | None:
+        part = part.strip()
+        if part in exact:
+            return exact[part]
+        candidates = loose.get(_norm(part), set())
+        return next(iter(candidates)) if len(candidates) == 1 else None
+
     raw = _text(value)
-    if not raw or not by_text:
+    if not raw or not exact:
         return None
-    whole = by_text.get(_norm(raw))  # variant matnining o‘zida vergul bo‘lishi mumkin
+    whole = find(raw)  # variant matnining o‘zida vergul bo‘lishi mumkin
     if whole is not None:
         return {whole}
     letters = set()
     for part in re.split(r"[;,\n]+", raw):
         if not part.strip():
             continue
-        letter = by_text.get(_norm(part))
+        letter = find(part)
         if letter is None:
             return None
         letters.add(letter)

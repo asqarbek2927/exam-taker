@@ -99,7 +99,7 @@ def test_create_without_options_for_choice_question_is_rejected(auth_client, ctx
         [{"text": "A", "is_correct": True}],
         [{"text": "A", "is_correct": True}, {"text": "B", "is_correct": True}],
         [{"text": "A", "is_correct": False}, {"text": "B", "is_correct": False}],
-        [{"text": "A", "is_correct": True}, {"text": "a", "is_correct": False}],
+        [{"text": "A", "is_correct": True}, {"text": " A ", "is_correct": False}],
         [{"text": "", "is_correct": True}, {"text": "B", "is_correct": False}],
     ],
 )
