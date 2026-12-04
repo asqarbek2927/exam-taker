@@ -30,7 +30,7 @@ from .choices import (
     UserRole,
     UserStatus,
 )
-from .models import User
+from .models import User, normalize_new_username
 
 security_logger = logging.getLogger("examtaker.security")
 
@@ -452,7 +452,7 @@ class AdminAccountCreateSerializer(serializers.Serializer):
     location = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
 
     def validate_username(self, value: str) -> str:
-        value = value.strip().lower()
+        value = normalize_new_username(value)
         if not value:
             raise serializers.ValidationError("Username majburiy.")
         if User.objects.filter(username__iexact=value).exists():

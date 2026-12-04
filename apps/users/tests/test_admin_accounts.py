@@ -119,6 +119,75 @@ def test_create_account_without_username_is_rejected(auth_client, admin):
     assert "username" in response.json()["errors"]
 
 
+@pytest.mark.parametrize(
+    "raw", ["asqar anvarov", "  Asqar   Anvarov ", "asqar\tanvarov", "asqar_anvarov"]
+)
+def test_create_account_replaces_spaces_in_username_with_underscore(
+    auth_client, api_client, admin, raw
+):
+    response = auth_client(admin).post(
+        ACCOUNTS, create_payload(username=raw, email=None), format="json"
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["account"]["username"] == "asqar_anvarov"
+    login = api_client.post(
+        "/api/v1/auth/login",
+        {"username": "asqar_anvarov", "password": body["temporary_password"]},
+        format="json",
+    )
+    assert login.status_code == 200
+
+
+def test_create_account_with_space_conflicts_with_existing_underscore_username(auth_client, admin):
+    StudentFactory(username="asqar_anvarov")
+
+    response = auth_client(admin).post(
+        ACCOUNTS, create_payload(username="Asqar Anvarov", email=None), format="json"
+    )
+
+    assert response.status_code == 422
+    assert "username" in response.json()["errors"]
+
+
+def test_existing_username_with_space_is_kept_on_update(auth_client, api_client, admin):
+    old = StudentFactory(username="eski user")
+
+    response = auth_client(admin).patch(
+        f"{ACCOUNTS}/{old.id}",
+        {"username": "eski user", "location": "Samarkand", "version": old.version},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    old.refresh_from_db()
+    assert old.username == "eski user"
+    login = api_client.post(
+        "/api/v1/auth/login",
+        {"username": "eski user", "password": DEFAULT_PASSWORD},
+        format="json",
+    )
+    assert login.status_code == 200
+
+
+def test_django_admin_add_form_replaces_spaces_in_username():
+    from apps.users.admin import UserAdminCreationForm
+
+    form = UserAdminCreationForm(
+        data={
+            "username": "Asqar Anvarov",
+            "full_name": "Asqar Anvarov",
+            "role": "STUDENT",
+            "password1": "Strong-Pass-123",
+            "password2": "Strong-Pass-123",
+        }
+    )
+
+    assert form.is_valid(), form.errors
+    assert form.cleaned_data["username"] == "asqar_anvarov"
+
+
 @pytest.mark.parametrize("username", ["", None])
 def test_create_account_rejects_blank_or_null_username(auth_client, admin, username):
     response = auth_client(admin).post(

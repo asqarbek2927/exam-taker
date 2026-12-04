@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.forms import BaseUserCreationForm, UserChangeForm
 
-from .models import User
+from .models import User, normalize_new_username
 
 
 class HttpsURLField(forms.URLField):
@@ -18,6 +18,12 @@ class UserAdminCreationForm(BaseUserCreationForm):
     class Meta:
         model = User
         fields = ("username", "email", "full_name", "role")
+
+    def clean_username(self):
+        username = normalize_new_username(self.cleaned_data.get("username"))
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("Bu username allaqachon band.")
+        return username
 
 
 class UserAdminChangeForm(UserChangeForm):

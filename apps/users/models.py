@@ -8,6 +8,15 @@ from .choices import UserLanguage, UserRole, UserStatus, UserTheme
 from .managers import UserManager
 
 
+def normalize_new_username(value: str | None) -> str:
+    """Yangi user uchun username: kichik harf, ichidagi probellar `_` ga almashadi.
+
+    "Asqar  Anvarov" -> "asqar_anvarov". Faqat YARATISHDA ishlatiladi — eski
+    userlarning username'i (probelli bo'lsa ham) o'zgarmaydi.
+    """
+    return "_".join((value or "").lower().split())
+
+
 class User(UUIDModel, TimeStampedModel, VersionedModel, AbstractBaseUser, PermissionsMixin):
     full_name = models.CharField(max_length=255)
     email = models.EmailField(unique=True, null=True, blank=True)
